@@ -1,16 +1,9 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { launchBrowser } from './browser.mjs';
 import { defaultDir, filePath, stageConfig, normalizedCookies, validate, hasLoggedInLocalStorage, saveSession, loadSession, deleteSession } from './core.mjs';
-const usage = 'Usage: magenta-canvas login qa | validate qa | logout qa | --help';
+const usage = 'Usage: magenta-canvas login <qa|preprod> | validate <qa|preprod> | logout <qa|preprod> | --help';
 async function login(cfg) {
-  const { chromium } = await import('playwright');
-  const require = createRequire(import.meta.url);
-  const cli = join(dirname(require.resolve('playwright/package.json')), 'cli.js');
-  const install = spawnSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'inherit' });
-  if (install.error || install.status !== 0) throw Error('Chromium setup failed.');
-  const browser = await chromium.launch({ headless: false });
+  const browser = await launchBrowser();
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -39,12 +32,12 @@ async function login(cfg) {
 async function main() {
   const [command, target, ...extra] = process.argv.slice(2);
   if (command === '--help') { console.log(usage); return; }
-  if (command === '--version') { console.log('1.0.0'); return; }
-  if (!['login','validate','logout'].includes(command) || target?.toLowerCase() !== 'qa' || extra.length) throw Error(usage);
-  const cfg = stageConfig('qa');
+  if (command === '--version') { console.log('1.1.0'); return; }
+  if (!['login','validate','logout'].includes(command) || !['qa','preprod'].includes(target?.toLowerCase()) || extra.length) throw Error(usage);
+  const cfg = stageConfig(target.toLowerCase());
   if (command === 'login') return login(cfg);
-  if (command === 'logout') { await deleteSession(defaultDir, 'qa'); console.log('Local session removed. Server session not revoked.'); return; }
-  await validate(await loadSession(defaultDir, 'qa'), cfg);
-  console.log('QA session validated successfully.');
+  if (command === 'logout') { await deleteSession(defaultDir, cfg.stage); console.log('Local session removed. Server session not revoked.'); return; }
+  await validate(await loadSession(defaultDir, cfg.stage), cfg);
+  console.log(`${cfg.stage.toUpperCase()} session validated successfully.`);
 }
 main().catch(error => { console.error('Operation failed. No new session confirmed.'); if (error.message === usage) console.error(usage); else console.error('Check browser setup, connectivity, or authentication and retry.'); process.exitCode = 1; });
