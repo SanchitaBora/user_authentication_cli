@@ -3,6 +3,7 @@ Standalone QA authentication product. No Canvas UI checkout, nvm dependency, npm
 
 ## Installation
 Node.js 22+ and npm, a graphical desktop and access to Canvas QA are required. After publication to the configured internal registry: `npm install -g @telekom/magenta-canvas-cli`.
+Using Github, install using: 'npm install -g git+https://github.com/SanchitaBora/user_authentication_cli.git'
 For local evaluation, install the supplied tarball: `npm install -g ./telekom-magenta-canvas-cli-1.0.0.tgz`.
 
 ## Usage
